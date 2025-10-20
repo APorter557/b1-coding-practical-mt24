@@ -2,7 +2,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np
 import matplotlib.pyplot as plt
-from .terrain import generate_reference_and_limits
+from uuv_mission.terrain import generate_reference_and_limits
+from pathlib import Path
 
 class Submarine:
     def __init__(self):
@@ -75,8 +76,11 @@ class Mission:
 
     @classmethod
     def from_csv(cls, file_name: str):
-        # You are required to implement this method
-        pass
+        data = np.genfromtxt(file_name, delimiter=',', dtype=float, skip_header=1)
+        reference = data[:, 0].astype(float)
+        cave_height = data[:, 1].astype(float)
+        cave_depth = data[:, 2].astype(float)
+        return cls(reference, cave_height, cave_depth)
 
 
 class ClosedLoop:
