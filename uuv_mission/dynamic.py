@@ -95,13 +95,14 @@ class ClosedLoop:
             raise ValueError("Disturbances must be at least as long as mission duration")
         
         positions = np.zeros((T, 2))
+        observations = np.zeros(T)
         actions = np.zeros(T)
         self.plant.reset_state()
 
         for t in range(T):
             positions[t] = self.plant.get_position()
-            observation_t = self.plant.get_depth()
-            # Call your controller here
+            observations[t] = self.plant.get_depth()
+            actions[t] = self.controller.PD_Controller(observations = observations, reference = mission.reference, t = t)
             self.plant.transition(actions[t], disturbances[t])
 
         return Trajectory(positions)
@@ -109,3 +110,14 @@ class ClosedLoop:
     def simulate_with_random_disturbances(self, mission: Mission, variance: float = 0.5) -> Trajectory:
         disturbances = np.random.normal(0, variance, len(mission.reference))
         return self.simulate(mission, disturbances)
+
+class Control:
+    def __init__(self, Kp: float = 0.15, Kd: float = 0.6):
+        self.Kp = Kp
+        self.Kd = Kd
+        
+    def PD_Controller(self, observations: np.array, reference: np.array, t: int):
+        Current_error = reference[t] - observations[t]
+        Previous_error = reference[t - 1] - observations[t - 1]
+        action = self.Kp*(Current_error) + self.Kd*(Current_error - Previous_error)
+        return action
